@@ -1891,15 +1891,74 @@ async def fallback_cb(callback: types.CallbackQuery):
 
 
 # ==========================================
-# 🌐 VEB SERVER (hosting üçün health-check)
+# 🌐 VEB SERVER (hosting + Mini App API)
 # ==========================================
 async def health(request):
     return web.Response(text="Bot işləyir!")
 
 
+async def api_get_products(request):
+    """Mini App üçün məhsulları qaytarır"""
+    products = await fetchall("SELECT id, name, price, category FROM products ORDER BY id")
+    result = []
+    for p in products:
+        result.append({
+            "id": p[0],
+            "name": p[1],
+            "price": p[2],
+            "category": p[3]
+        })
+    return web.json_response({"status": "ok", "products": result}, headers={"Access-Control-Allow-Origin": "*"})
+
+
+async def api_buy_product(request):
+    """Mini App-dən gələn alış sorğusunu emal edir"""
+    try:
+        data = await request.json()
+    except Exception:
+        return web.json_response({"status": "error", "message": "Yanlış məlumat"}, status=400, headers={"Access-Control-Allow-Origin": "*"})
+    
+    user_id = data.get("user_id")
+    prod_id = data.get("product_id")
+    
+    if not user_id or not prod_id:
+        return web.json_response({"status": "error", "message": "Məlumat çatışmır"}, status=400, headers={"Access-Control-Allow-Origin": "*"})
+
+    prod = await fetchone("SELECT name, price FROM products WHERE id = ?", (prod_id,))
+    if not prod:
+        return web.json_response({"status": "error", "message": "Məhsul tapılmadı"}, status=404, headers={"Access-Control-Allow-Origin": "*"})
+
+    name, price = prod[0], prod[1]
+
+    async with connect() as db:
+        c = await db.execute("UPDATE users SET balance = balance - ? WHERE user_id = ? AND balance >= ?", (price, user_id, price))
+        if not c.rowcount:
+            await db.rollback()
+            return web.json_response({"status": "error", "message": "Balansınız kifayət etmir!"}, status=400, headers={"Access-Control-Allow-Origin": "*"})
+        
+        c = await db.execute("INSERT INTO orders (user_id, product_id, product_name, price, status, created_at) "
+                             "VALUES (?, ?, ?, ?, 'pending', ?)", (user_id, prod_id, name, price, now_str()))
+        order_id = c.lastrowid
+        await db.commit()
+
+    await safe_send(ADMIN_ID, f"🔔 <b>YENİ SİFARİŞ (Mini App) #{order_id}</b>\n"
+                              f"🆔 <code>{user_id}</code>\n📦 Məhsul: {h(name)}\n💰 Qiymət: {fmt(price)} Coin",
+                    reply_markup=order_kb(order_id))
+    
+    await safe_send(user_id, f"✅ <b>Sifarişiniz qeydə alındı! (#{order_id})</b>\n\nMəhsul: {h(name)}\n"
+                             f"Ödənildi: {fmt(price)} Coin\nStatus: 🕓 Admin təsdiqi gözlənilir.")
+
+    return web.json_response({"status": "ok", "message": "Sifariş qəbul edildi", "order_id": order_id}, headers={"Access-Control-Allow-Origin": "*"})
+
+
 async def web_server():
     app = web.Application()
     app.router.add_get("/", health)
+    
+    # YENİ API ROUTE-LARI
+    app.router.add_get("/api/products", api_get_products)
+    app.router.add_post("/api/buy", api_buy_product)
+    
     runner = web.AppRunner(app)
     await runner.setup()
     site = web.TCPSite(runner, "0.0.0.0", int(os.getenv("PORT", "8080")))
