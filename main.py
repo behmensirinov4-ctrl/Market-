@@ -60,18 +60,18 @@ admin_router = Router(name="admin")
 fallback_router = Router(name="fallback")
 
 # ==========================================
-# 🔘 DÜYMƏ MƏTNLƏRİ
+# 🔘 DÜYMƏ MƏTNLƏRİ (YENİLƏNDİ)
 # ==========================================
-B_PROFILE = "👤 Profilim"
-B_BONUS = "🎁 Günlük Bonus"
-B_MARKET = "🛒 Market"
-B_TASKS = "📋 Görevlər"
-B_AD = "📢 Reklam Ver"
-B_REF = "👥 Dost Dəvəti"
-B_PROMO = "🎟 Promo Kod"
-B_SUPPORT = "💬 Dəstək"
-B_BALANCE = "💰 Balans"
-B_ADMIN = "🛡 Admin Paneli"
+B_PROFILE = "👤 Şəxsi Kabinet"
+B_BONUS = "🎁 Gündəlik Bonus"
+B_MARKET = "🛒 Xidmətlər Bazarı"
+B_TASKS = "📋 Tapşırıqlar"
+B_AD = "📢 Reklam Yerləşdir"
+B_REF = "👥 Dostlarını Dəvət Et"
+B_PROMO = "🎟 Promo Kod Aktivləşdir"
+B_SUPPORT = "💬 Dəstək Mərkəzi"
+B_BALANCE = "💰 Hesab Balansı"
+B_ADMIN = "🛡 İdarəetmə Paneli"
 B_CANCEL = "❌ Ləğv et"
 
 
@@ -504,11 +504,22 @@ async def start_cmd(message: types.Message, state: FSMContext):
     await ensure_user(user, referred_by=ref_id)
 
     if not await check_main_sub(user.id):
-        return await message.answer("Salam! 👋 Botdan istifadə üçün kanalımıza qoşulun və <b>✅ Yoxla</b> düyməsinə basın:",
-                                    reply_markup=sub_kb())
+        return await message.answer(
+            "Salam! 👋\n\n"
+            "Botdan istifadə üçün əvvəlcə kanalımıza qoşulun, "
+            "sonra <b>✅ Yoxla</b> düyməsinə basın:",
+            reply_markup=sub_kb())
     await pay_referral(user.id)
-    await message.answer(f"Salam, <b>{h(user.first_name)}</b>! 👋\nRəsmi Xmarket Botuna xoş gəldiniz.",
-                         reply_markup=main_menu(user.id))
+    await message.answer(
+        f"Salam, <b>{h(user.first_name)}</b>! 👋\n\n"
+        f"<b>X Market</b> botuna xoş gəlmisiniz!\n\n"
+        f"Burada siz:\n"
+        f"🛒 Xidmətlərə baxa və sifariş verə\n"
+        f"🎁 Gündəlik bonus qazana\n"
+        f"👥 Dostlarını dəvət edib mükafat əldə edə\n"
+        f"💰 Balansınızı idarə edə bilərsiniz.\n\n"
+        f"Aşağıdaki menyudan istədiyiniz bölməni seçin 👇",
+        reply_markup=main_menu(user.id))
 
 
 @user_router.callback_query(F.data == "check_sub")
@@ -519,7 +530,8 @@ async def check_sub_cb(callback: types.CallbackQuery):
             await callback.message.delete()
         except TelegramBadRequest:
             pass
-        await callback.message.answer("✅ Təşəkkür edirik! Menyudan seçim edin:", reply_markup=main_menu(callback.from_user.id))
+        await callback.message.answer("✅ Təşəkkür edirik! Menyudan seçim edin:",
+                                      reply_markup=main_menu(callback.from_user.id))
         await callback.answer()
     else:
         await callback.answer("❌ Siz hələ kanala qoşulmamısınız!", show_alert=True)
@@ -545,13 +557,14 @@ async def profile_cmd(message: types.Message, state: FSMContext):
     b.row(InlineKeyboardButton(text="📦 Sifarişlərim", callback_data="my_orders"))
     b.row(InlineKeyboardButton(text="📢 Reklamlarım", callback_data="my_ads"))
     await message.answer(
-        f"👤 <b>Profilim</b>\n\n"
+        f"👤 <b>Şəxsi Kabinet</b>\n\n"
+        f"<i>Hesabınızla bağlı əsas məlumatlar:</i>\n\n"
         f"📛 Ad: {h(u[0])}\n"
         f"🆔 ID: <code>{uid}</code>\n"
         f"💰 Balans: <b>{fmt(u[1])} Coin</b>\n"
         f"👥 Dəvət etdiyiniz: {u[2]} nəfər\n"
         f"📦 Sifarişlər: {orders}\n"
-        f"📋 Tamamlanan görevlər: {tasks}\n"
+        f"📋 Tamamlanan tapşırıqlar: {tasks}\n"
         f"📅 Qeydiyyat: {h(u[3] or '-')}",
         reply_markup=b.as_markup())
 
@@ -587,8 +600,15 @@ async def my_ads_cb(callback: types.CallbackQuery):
 async def balance_cmd(message: types.Message, state: FSMContext):
     await state.clear()
     bal = await get_balance(message.from_user.id)
-    await message.answer(f"💰 <b>Balansınız:</b> {fmt(bal)} Coin\n\n"
-                         f"Coin qazanmaq üçün: 🎁 Günlük Bonus, 📋 Görevlər, 👥 Dost Dəvəti, 🎟 Promo Kod")
+    await message.answer(
+        f"💰 <b>Hesab Balansı</b>\n\n"
+        f"<i>Mövcud vəsaitiniz, daxilolmalar və xərclər:</i>\n\n"
+        f"👛 Balans: <b>{fmt(bal)} Coin</b>\n\n"
+        f"💡 Coin qazanmaq üçün:\n"
+        f"🎁 Gündəlik Bonus\n"
+        f"📋 Tapşırıqlar\n"
+        f"👥 Dostlarını Dəvət Et\n"
+        f"🎟 Promo Kod Aktivləşdir")
 
 
 @user_router.message(F.text == B_BONUS)
@@ -607,14 +627,22 @@ async def bonus_cmd(message: types.Message, state: FSMContext):
             if now < next_time:
                 left = next_time - now
                 hours, rem = divmod(int(left.total_seconds()), 3600)
-                return await message.answer(f"⏳ Bonusu artıq almısınız.\nNövbəti bonus: <b>{hours} saat {rem // 60} dəqiqə</b> sonra.")
+                return await message.answer(
+                    f"🎁 <b>Gündəlik Bonus</b>\n\n"
+                    f"<i>Hər gün botdan istifadə edərək bonus qazanın.</i>\n\n"
+                    f"⏳ Bonusu artıq almısınız.\n"
+                    f"🕐 Növbəti bonus: <b>{hours} saat {rem // 60} dəqiqə</b> sonra.")
         bonus = random.randint(BONUS_MIN, BONUS_MAX)
         c = await db.execute("UPDATE users SET balance = balance + ?, last_bonus = ? WHERE user_id = ? "
                              "AND (last_bonus IS NULL OR last_bonus = ?)",
                              (bonus, now.strftime("%Y-%m-%d %H:%M:%S"), uid, row[0] if row else None))
         await db.commit()
     if c.rowcount:
-        await message.answer(f"🎁 Təbriklər! Bonusunuz: <b>{bonus} Coin</b>")
+        await message.answer(
+            f"🎁 <b>Gündəlik Bonus</b>\n\n"
+            f"<i>Hər gün botdan istifadə edərək bonus qazanın.</i>\n\n"
+            f"✅ Təbriklər! Bonusunuz: <b>{bonus} Coin</b>\n"
+            f"👛 Balansınıza əlavə edildi.")
     else:
         await message.answer("⏳ Bonusu artıq almısınız.")
 
@@ -626,8 +654,11 @@ async def ref_cmd(message: types.Message, state: FSMContext):
     row = await fetchone("SELECT referal_count FROM users WHERE user_id = ?", (message.from_user.id,))
     link = f"https://t.me/{me.username}?start=ref_{message.from_user.id}"
     await message.answer(
-        f"👥 <b>Dost Dəvəti</b>\n\nLinkiniz:\n<code>{link}</code>\n\n"
-        f"Dostunuz botu açıb kanala qoşulduqda <b>{fmt(REF_BONUS)} Coin</b> qazanırsınız.\n"
+        f"👥 <b>Dostlarını Dəvət Et</b>\n\n"
+        f"<i>Şəxsi dəvət linkinizi dostlarınızla paylaşın. Onlar botumuza "
+        f"qoşulduqda siz mükafat qazanırsınız.</i>\n\n"
+        f"🔗 Linkiniz:\n<code>{link}</code>\n\n"
+        f"💰 Hər dəvət üçün: <b>{fmt(REF_BONUS)} Coin</b>\n"
         f"👥 Dəvət etdiyiniz: <b>{row[0] if row else 0}</b> nəfər")
 
 
@@ -635,32 +666,48 @@ async def ref_cmd(message: types.Message, state: FSMContext):
 async def promo_cmd(message: types.Message, state: FSMContext):
     await state.clear()
     await state.set_state(PromoState.code)
-    await message.answer("🎟 Promo kodu yazın:", reply_markup=cancel_kb())
+    await message.answer(
+        "🎟 <b>Promo Kod Aktivləşdir</b>\n\n"
+        "Əldə etdiyiniz promo kodu daxil edin. "
+        "Hər kodun öz istifadə şərtləri və müddəti var.\n\n"
+        "✍️ Promo kodu yazın:", reply_markup=cancel_kb())
 
 
 @user_router.message(F.text == B_SUPPORT)
 async def support_cmd(message: types.Message, state: FSMContext):
     await state.clear()
     await state.set_state(SupportState.message)
-    await message.answer("💬 Mesajınızı yazın (şəkil də göndərə bilərsiniz). Admin tezliklə cavab verəcək:",
-                         reply_markup=cancel_kb())
+    await message.answer(
+        "💬 <b>Dəstək Mərkəzi</b>\n\n"
+        "Suallarınız, problemləriniz və ya şikayətləriniz varsa, "
+        "bu bölmə vasitəsilə administrasiya ilə əlaqə saxlaya bilərsiniz.\n\n"
+        "✍️ Mesajınızı yazın (şəkil də göndərə bilərsiniz):",
+        reply_markup=cancel_kb())
 
 
 @user_router.message(F.text == B_MARKET)
 async def open_market(message: types.Message, state: FSMContext):
     await state.clear()
-    await message.answer("🛍 Kateqoriya seçin:", reply_markup=market_kb())
+    await message.answer(
+        "🛒 <b>Xidmətlər Bazarı</b>\n\n"
+        "<i>Burada mövcud xidmətlərlə tanış ola, sizə uyğun xidməti seçə "
+        "və sifariş yarada bilərsiniz.</i>\n\n"
+        "📂 Kateqoriya seçin:", reply_markup=market_kb())
 
 
 @user_router.message(F.text == B_AD)
 async def ad_start(message: types.Message, state: FSMContext):
     await state.clear()
     await message.answer(
-        "📢 <b>Reklam Sifarişi</b>\n\n"
-        "Kanalınız/qrupunuz Görevlər bölməsində yayımlanacaq və istifadəçilər qoşulacaq.\n"
-        "Paket qiyməti <b>əvvəlcədən</b> balansdan çıxılır. Admin rədd etsə, pul geri qaytarılır.\n\n"
-        "⚠️ Bot sizin kanalda/qrupda <b>admin</b> olmalıdır.\n\nPaket seçin:",
-        reply_markup=ad_packages_kb())
+        "📢 <b>Reklam Yerləşdir</b>\n\n"
+        "<i>Reklamınızı botumuz vasitəsilə daha geniş auditoriyaya çatdırın. "
+        "Reklamınız administrasiya tərəfindən yoxlanıldıqdan sonra təsdiq "
+        "və ya rədd ediləcək.</i>\n\n"
+        "Kanalınız/qrupunuz Tapşırıqlar bölməsində yayımlanacaq.\n"
+        "Paket qiyməti <b>əvvəlcədən</b> balansdan çıxılır. "
+        "Admin rədd etsə, pul geri qaytarılır.\n\n"
+        "⚠️ Bot sizin kanalda/qrupda <b>admin</b> olmalıdır.\n\n"
+        "📦 Paket seçin:", reply_markup=ad_packages_kb())
 
 
 @user_router.message(F.text == B_TASKS)
@@ -673,8 +720,12 @@ async def tasks_cmd(message: types.Message, state: FSMContext):
         "AND id NOT IN (SELECT task_id FROM task_completions WHERE user_id = ?) ORDER BY id DESC LIMIT 30",
         (uid, uid))
     if not tasks:
-        return await message.answer("📋 Hazırda sizin üçün aktiv görev yoxdur. Sonra yenidən yoxlayın!")
-    text = "📋 <b>Aktiv Görevlər:</b>\nGörevlərə qoşularaq coin qazanın!\n\n"
+        return await message.answer(
+            "📋 <b>Tapşırıqlar</b>\n\n"
+            "Hazırda sizin üçün aktiv tapşırıq yoxdur.\n"
+            "Sonra yenidən yoxlayın!")
+    text = ("📋 <b>Aktiv Tapşırıqlar</b>\n\n"
+            "<i>Tapşırıqları yerinə yetirərək Coin qazanın!</i>\n\n")
     b = InlineKeyboardBuilder()
     for t in tasks:
         text += f"🔹 {h(t[1])} | 💰 {fmt(t[2])} Coin | Qalan yer: {t[3] - t[4]}/{t[3]}\n"
@@ -685,7 +736,11 @@ async def tasks_cmd(message: types.Message, state: FSMContext):
 @user_router.message(F.text == B_ADMIN, IsAdmin())
 async def admin_panel(message: types.Message, state: FSMContext):
     await state.clear()
-    await message.answer("🛡 <b>Admin Panelinə Xoş Gəldiniz!</b>", reply_markup=admin_kb())
+    await message.answer(
+        "🛡 <b>İdarəetmə Paneli</b>\n\n"
+        "<i>Bu bölmə yalnız administratorlar üçün nəzərdə tutulub.</i>\n\n"
+        "Aşağıdaki bölmələrdən birini seçin:",
+        reply_markup=admin_kb())
 
 
 # ==========================================
@@ -702,20 +757,24 @@ async def promo_enter(message: types.Message, state: FSMContext):
             return await message.answer("❌ Belə promo kod yoxdur. Yenidən yazın və ya ❌ Ləğv et basın.")
         if promo[2] >= promo[1]:
             await state.clear()
-            return await message.answer("❌ Bu promo kodun istifadə limiti bitib.", reply_markup=main_menu(uid))
+            return await message.answer("❌ Bu promo kodun istifadə limiti bitib.",
+                                        reply_markup=main_menu(uid))
         c = await db.execute("INSERT OR IGNORE INTO promo_uses (code, user_id) VALUES (?, ?)", (code, uid))
         if not c.rowcount:
             await state.clear()
-            return await message.answer("❌ Siz bu promo kodu artıq istifadə etmisiniz.", reply_markup=main_menu(uid))
+            return await message.answer("❌ Siz bu promo kodu artıq istifadə etmisiniz.",
+                                        reply_markup=main_menu(uid))
         c = await db.execute("UPDATE promo SET used = used + 1 WHERE code = ? AND used < usage_limit", (code,))
         if not c.rowcount:
             await db.rollback()
             await state.clear()
-            return await message.answer("❌ Bu promo kodun istifadə limiti bitib.", reply_markup=main_menu(uid))
+            return await message.answer("❌ Bu promo kodun istifadə limiti bitib.",
+                                        reply_markup=main_menu(uid))
         await db.execute("UPDATE users SET balance = balance + ? WHERE user_id = ?", (promo[0], uid))
         await db.commit()
     await state.clear()
-    await message.answer(f"✅ Promo kod aktivləşdi! <b>+{fmt(promo[0])} Coin</b>", reply_markup=main_menu(uid))
+    await message.answer(f"✅ Promo kod aktivləşdi!\n<b>+{fmt(promo[0])} Coin</b> balansınıza əlavə edildi.",
+                         reply_markup=main_menu(uid))
 
 
 # ==========================================
@@ -732,29 +791,30 @@ async def support_send(message: types.Message, state: FSMContext):
         log.error("Dəstək mesajı göndərilmədi: %s", e)
         return await message.answer("❌ Mesaj göndərilmədi, sonra yenidən cəhd edin.")
     await state.clear()
-    await message.answer("✅ Mesajınız adminə göndərildi. Cavab bu bota gələcək.", reply_markup=main_menu(user.id))
+    await message.answer("✅ Mesajınız adminə göndərildi. Cavab bu bota gələcək.",
+                         reply_markup=main_menu(user.id))
 
 
 # ==========================================
-# 📋 GÖREVLƏR
+# 📋 TAPŞIRIQLAR
 # ==========================================
 @user_router.callback_query(F.data.startswith("task_"))
 async def task_view(callback: types.CallbackQuery):
     task_id = int(callback.data.split("_")[1])
     uid = callback.from_user.id
     if await fetchone("SELECT 1 FROM task_completions WHERE user_id = ? AND task_id = ?", (uid, task_id)):
-        return await callback.answer("❌ Siz bu görevi artıq yerinə yetirmisiniz!", show_alert=True)
+        return await callback.answer("❌ Siz bu tapşırığı artıq yerinə yetirmisiniz!", show_alert=True)
     task = await fetchone("SELECT link, reward, title, status, current_users, max_users, creator_id "
                           "FROM tasks WHERE id = ?", (task_id,))
     if not task or task[3] != "approved" or task[4] >= task[5]:
-        return await callback.answer("❌ Bu görev artıq aktiv deyil.", show_alert=True)
+        return await callback.answer("❌ Bu tapşırıq artıq aktiv deyil.", show_alert=True)
     if task[6] == uid:
-        return await callback.answer("❌ Öz reklamınıza qoşularaq coin qazana bilməzsiniz.", show_alert=True)
+        return await callback.answer("❌ Öz reklamınıza qoşularaq Coin qazana bilməzsiniz.", show_alert=True)
     b = InlineKeyboardBuilder()
     b.row(InlineKeyboardButton(text="🔗 Keçid et və Qoşul", url=task[0]))
     b.row(InlineKeyboardButton(text="✅ Qoşuldum", callback_data=f"verify_{task_id}"))
     await safe_edit(callback,
-                    f"📌 <b>Görev:</b> {h(task[2])}\n\n"
+                    f"📌 <b>Tapşırıq:</b> {h(task[2])}\n\n"
                     f"1. Yuxarıdakı düyməyə basıb kanala/qrupa qoşulun.\n"
                     f"2. Qoşulduqdan sonra <b>✅ Qoşuldum</b> düyməsinə basın.\n\n"
                     f"💰 Mükafat: <b>{fmt(task[1])} Coin</b>",
@@ -768,9 +828,9 @@ async def verify_task(callback: types.CallbackQuery):
     uid = callback.from_user.id
     task = await fetchone("SELECT reward, chat_id, status, creator_id, title FROM tasks WHERE id = ?", (task_id,))
     if not task or task[2] != "approved":
-        return await callback.answer("❌ Bu görev artıq aktiv deyil.", show_alert=True)
+        return await callback.answer("❌ Bu tapşırıq artıq aktiv deyil.", show_alert=True)
     if task[3] == uid:
-        return await callback.answer("❌ Öz reklamınıza qoşularaq coin qazana bilməzsiniz.", show_alert=True)
+        return await callback.answer("❌ Öz reklamınıza qoşularaq Coin qazana bilməzsiniz.", show_alert=True)
     if not await check_sub(task[1], uid):
         return await callback.answer("❌ Siz hələ qoşulmamısınız! Zəhmət olmasa qoşulun.", show_alert=True)
 
@@ -779,18 +839,18 @@ async def verify_task(callback: types.CallbackQuery):
         c = await db.execute("INSERT OR IGNORE INTO task_completions (user_id, task_id) VALUES (?, ?)", (uid, task_id))
         if not c.rowcount:
             await db.rollback()
-            return await callback.answer("❌ Siz bu görevi artıq yerinə yetirmisiniz!", show_alert=True)
+            return await callback.answer("❌ Siz bu tapşırığı artıq yerinə yetirmisiniz!", show_alert=True)
         c = await db.execute("UPDATE tasks SET current_users = current_users + 1 WHERE id = ? "
                              "AND status = 'approved' AND current_users < max_users", (task_id,))
         if not c.rowcount:
             await db.rollback()
-            return await callback.answer("❌ Bu görevin yerləri dolub.", show_alert=True)
+            return await callback.answer("❌ Bu tapşırığın yerləri dolub.", show_alert=True)
         await db.execute("UPDATE users SET balance = balance + ? WHERE user_id = ?", (task[0], uid))
         c = await db.execute("UPDATE tasks SET status = 'completed' WHERE id = ? AND current_users >= max_users", (task_id,))
         finished = bool(c.rowcount)
         await db.commit()
 
-    await safe_edit(callback, f"✅ <b>Təbriklər!</b> Görev yerinə yetirildi. <b>+{fmt(task[0])} Coin</b> balansınıza əlavə edildi.")
+    await safe_edit(callback, f"✅ <b>Təbriklər!</b> Tapşırıq yerinə yetirildi. <b>+{fmt(task[0])} Coin</b> balansınıza əlavə edildi.")
     await callback.answer()
     if finished and task[3] and task[3] != ADMIN_ID:
         await safe_send(task[3], f"🎉 Reklamınız tamamlandı: <b>{h(task[4])}</b>. Bütün yerlər doldu!")
@@ -862,7 +922,7 @@ async def ad_chat_id(message: types.Message, state: FSMContext):
         await db.commit()
     await state.clear()
     await message.answer(f"✅ Reklam sifarişiniz (#{ad_id}) adminə göndərildi. {fmt(price)} Coin balansdan çıxıldı.\n"
-                         f"Təsdiqləndikdən sonra Görevlər bölməsində yayımlanacaq.", reply_markup=main_menu(uid))
+                         f"Təsdiqləndikdən sonra Tapşırıqlar bölməsində yayımlanacaq.", reply_markup=main_menu(uid))
     await safe_send(ADMIN_ID,
                     f"📢 <b>YENİ REKLAM SİFARİŞİ #{ad_id}</b>\n\n"
                     f"👤 İstifadəçi: {h(message.from_user.full_name)}\n"
@@ -1214,7 +1274,7 @@ admin_router.callback_query.filter(IsAdmin())
 @admin_router.callback_query(F.data == "adm_home")
 async def adm_home(callback: types.CallbackQuery, state: FSMContext):
     await state.clear()
-    await safe_edit(callback, "🛡 <b>Admin Paneli</b>", reply_markup=admin_kb())
+    await safe_edit(callback, "🛡 <b>İdarəetmə Paneli</b>", reply_markup=admin_kb())
     await callback.answer()
 
 
@@ -1241,9 +1301,9 @@ async def adm_stats(callback: types.CallbackQuery):
                     f"🛒 Məhsullar: {prods}\n"
                     f"📦 Gözləyən sifarişlər: {o_pending}\n"
                     f"✅ Tamamlanan sifarişlər: {o_done} ({fmt(spent)} Coin)\n\n"
-                    f"📋 Aktiv görevlər: {tasks}\n"
+                    f"📋 Aktiv tapşırıqlar: {tasks}\n"
                     f"📢 Gözləyən reklamlar: {ads}\n"
-                    f"✔️ Yerinə yetirilən görevlər: {completions}",
+                    f"✔️ Yerinə yetirilən tapşırıqlar: {completions}",
                     reply_markup=back_admin_kb())
     await callback.answer()
 
@@ -1597,9 +1657,9 @@ async def ad_approve(callback: types.CallbackQuery):
     if not row or not await execute("UPDATE tasks SET status = 'approved' WHERE id = ? AND status = 'pending'", (task_id,)):
         await safe_edit(callback, "⚠️ Bu reklam artıq emal edilib.")
         return await callback.answer()
-    await safe_edit(callback, f"✅ Reklam #{task_id} təsdiqləndi və Görevlərə əlavə edildi.")
+    await safe_edit(callback, f"✅ Reklam #{task_id} təsdiqləndi və Tapşırıqlara əlavə edildi.")
     await callback.answer()
-    await safe_send(row[0], f"✅ Reklamınız təsdiqləndi: <b>{h(row[1])}</b>\nArtıq Görevlər bölməsində yayımlanır.")
+    await safe_send(row[0], f"✅ Reklamınız təsdiqləndi: <b>{h(row[1])}</b>\nArtıq Tapşırıqlar bölməsində yayımlanır.")
 
 
 @admin_router.callback_query(F.data.startswith("ad_no_"))
